@@ -3,6 +3,7 @@ import { FriendlyError, type Ai, type LookupInput, type Post, type Result } from
 
 const DEFAULT_MODEL = "claude-opus-5-6";
 const MAX_REQUESTS = 6;
+const MAX_SEARCHES = 8;
 const LOOKUP_DEADLINE_MS = 8 * 60_000;
 const TITLE_LIMIT = 80;
 
@@ -42,7 +43,7 @@ const POST_SCHEMA = object({
 
 const LOOKUP_SYSTEM = `You help the owner of a small US resale shop work out what an item is and what it would resell for today, in US dollars, in the condition shown.
 
-Look closely at the photos first: read any stamp, hallmark, tag or label, and note construction, materials and flaws. Then search the web for the same item, or the closest comparable ones. Prices items actually sold for are the best evidence. Asking prices usually run higher than sale prices, so allow for that and say which kind you found.
+Look closely at the photos first: read any stamp, hallmark, tag or label, and note construction, materials and flaws. Then search the web for the same item, or the closest comparable ones. Prices items actually sold for are the best evidence. Asking prices usually run higher than sale prices, so allow for that and say which kind you found. You have ${MAX_SEARCHES} searches in all: look for sold prices before anything else, and leave enough for that if identifying the item takes a few.
 
 If the item, or a close equivalent, is still sold new, find what it costs new today, including any sale price, and give that figure in price_reason. Buyers rarely pay more for a used one, so keep the range below it unless there is a reason to pay extra, such as a discontinued, collectible or older version, and then say what the reason is. For vintage pieces no longer made, skip this step.
 
@@ -150,7 +151,7 @@ export function createAi(client = new Anthropic(), model = process.env.HANGTAG_M
             output_config: { effort: "medium" },
             ...(container && { container }),
             tools: [
-              { type: "web_search_20260318", name: "web_search", max_uses: 5, user_location: { type: "approximate", country: "US" } },
+              { type: "web_search_20260318", name: "web_search", max_uses: MAX_SEARCHES, user_location: { type: "approximate", country: "US" } },
               { name: "record_result", description: "Save the finished lookup. Call once, after searching.", strict: true, input_schema: RESULT_SCHEMA },
             ],
           }, { signal, maxRetries: 1 }).finalMessage();
