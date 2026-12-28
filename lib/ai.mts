@@ -25,7 +25,7 @@ const RESULT_SCHEMA = object({
   },
   price_reason: { ...text, description: "How the range follows from what was found, 2 to 4 sentences" },
   about: { ...text, description: "What it is, who made it, when, and what makes it more or less valuable" },
-  facts: { ...facts, description: "Brand, era, material, marks, size and similar. Only what is known" },
+  facts: { ...facts, description: "Brand, era, material, marks, size and similar. Leave out anything unknown" },
   check_next: { ...textList, description: "Up to 4 things to check on the item in hand that would change the answer" },
   sources: { type: "array", items: object({ title: text, url: text, note: { ...text, description: "What this page showed, with its price if any" } }) },
 });

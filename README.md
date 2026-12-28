@@ -12,7 +12,8 @@ and others. It isn't connected to any marketplace and never posts by itself.
 | `HANGTAG_MODEL` | No | AI model. Default `claude-opus-5-6`. `claude-sonnet-5-6` has half the token price. |
 
 The AI runs through Netlify's AI Gateway, so there is no API key to add. Each lookup uses
-Netlify credits, and the app shows its approximate cost. The gateway only starts working after
+Netlify credits, and the app shows its approximate cost ($0.33 to $0.40 each in the first three
+real lookups, or about 60 to 73 credits). The gateway only starts working after
 the first production deploy.
 
 ## Working on it
