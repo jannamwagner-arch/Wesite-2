@@ -49,6 +49,8 @@ test("titles stop at a whole word within 80 characters", () => {
 test("cost adds tokens and searches", () => {
   assert.equal(costOf("claude-opus-5-6", [usage as any])!.toFixed(3), "0.026");
   assert.equal(costOf("something-else", [usage as any]), null);
+  assert.equal(costOf("claude-haiku-5-5", [{ input_tokens: 100_000, output_tokens: 0 } as any])!.toFixed(3), "0.010");
+  assert.equal(costOf("claude-haiku-5-5", [{ input_tokens: 200_000, output_tokens: 0 } as any])!.toFixed(3), "0.100");
 });
 
 test("a paused search is resumed in its container and costs are totalled", async () => {

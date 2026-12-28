@@ -5,6 +5,6 @@ import type { Store } from "./types.mts";
 
 export const app = () => createApp({
   store: getStore({ name: "hangtag", consistency: "strong" }) as unknown as Store,
-  ai: () => createAi(),
+  ai: (model) => createAi(undefined, model),
   passcode: process.env.APP_PASSCODE,
 });

@@ -38,6 +38,8 @@ export interface Lookup {
   result: Result | null;
   error: string | null;
   cost: number | null;
+  /** Set only to compare AI models. Otherwise the app's usual one is used. */
+  model?: string;
 }
 
 export interface LookupInput { photos: Photo[]; description: string; details: string[] }

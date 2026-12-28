@@ -56,22 +56,30 @@ Match the marketplace's style. eBay buyers search, so load the title with real s
 
 Buyers rely on every statement. Use only facts from the lookup or the seller. The lookup may be uncertain: where the metal, stone, maker, age or authenticity is not confirmed by the seller or a readable mark, say "appears to be" or "style". Do not claim anything was tested. Mention visible flaws. For anything a buyer needs that is unknown, such as measurements or condition, put a short placeholder like [ADD SIZE] in the description and list it in fill_in.`;
 
+interface Price { input: number; output: number; cacheRead: number }
 /** US dollars per million tokens. Cache writes cost 1.25 times input. */
-const PRICES: Record<string, { input: number; output: number; cacheRead: number }> = {
+const PRICES: Record<string, Price & { long?: Price }> = {
   "claude-opus-5-6": { input: 4, output: 20, cacheRead: 0.2 },
   "claude-sonnet-5-6": { input: 2, output: 10, cacheRead: 0.1 },
+  // Prompts over 100,000 tokens cost more on this one.
+  "claude-haiku-5-5": { input: 0.1, output: 0.5, cacheRead: 0.01, long: { input: 0.5, output: 2.5, cacheRead: 0.05 } },
 };
+export const isKnownModel = (model: unknown): model is string => typeof model === "string" && Object.hasOwn(PRICES, model);
 const DOLLARS_PER_SEARCH = 0.01;
 
 export function costOf(model: string, usages: Anthropic.Usage[]): number | null {
-  const price = PRICES[model];
-  if (!price) return null;
-  return usages.reduce((sum, u) => sum
-    + (u.input_tokens * price.input
+  const prices = PRICES[model];
+  if (!prices) return null;
+  return usages.reduce((sum, u) => {
+    // One request can hold several search rounds, and only their total is known here, so this can overestimate.
+    const prompt = u.input_tokens + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0);
+    const price = prices.long && prompt > 100_000 ? prices.long : prices;
+    return sum + (u.input_tokens * price.input
       + (u.cache_creation_input_tokens ?? 0) * price.input * 1.25
       + (u.cache_read_input_tokens ?? 0) * price.cacheRead
       + u.output_tokens * price.output) / 1e6
-    + (u.server_tool_use?.web_search_requests ?? 0) * DOLLARS_PER_SEARCH, 0);
+    + (u.server_tool_use?.web_search_requests ?? 0) * DOLLARS_PER_SEARCH;
+  }, 0);
 }
 
 /** Removes links the searches never returned, and price ranges that don't make sense. */

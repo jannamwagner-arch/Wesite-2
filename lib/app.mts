@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { isSignedIn, makeCookie, passcodeMatches } from "./auth.mts";
+import { isKnownModel } from "./ai.mts";
 import { FriendlyError, type Ai, type Lookup, type Photo, type PhotoType, type Post, type Store } from "./types.mts";
 
 const PAGE_SIZE = 30;
@@ -25,7 +26,7 @@ const isBusy = (l: Lookup, now: number) =>
   (l.status === "queued" || l.status === "searching") && now - l.updatedAt < STALE_MS;
 
 export function createApp({ store, ai, passcode, now = Date.now }: {
-  store: Store; ai: () => Ai; passcode: string | undefined; now?: () => number;
+  store: Store; ai: (model?: string) => Ai; passcode: string | undefined; now?: () => number;
 }) {
   const load = (id: string): Promise<Lookup | null> => store.get(`lookups/${id}`, { type: "json" });
   const save = (l: Lookup) => store.setJSON(`lookups/${l.id}`, l);
@@ -74,6 +75,7 @@ export function createApp({ store, ai, passcode, now = Date.now }: {
       id: `${time.toString(36).padStart(9, "0")}-${randomBytes(6).toString("hex")}`,
       createdAt: time, updatedAt: time, attempt: 1, status: "queued", description, details: [],
       photoTypes: photos.map((p) => p.type), thumb, result: null, error: null, cost: null,
+      ...(isKnownModel(body.model) && { model: body.model }),
     };
     await Promise.all(photos.map((p, n) => store.set(`photos/${lookup.id}/${n}`, new Uint8Array(Buffer.from(p.data, "base64")).buffer)));
     await save(lookup);
@@ -93,7 +95,7 @@ export function createApp({ store, ai, passcode, now = Date.now }: {
 
   async function makePost(l: Lookup, body: Record<string, unknown>) {
     if (!l.result) return problem("Look the item up first.", 409);
-    const post = await ai().writePost({
+    const post = await ai(l.model).writePost({
       ...(await loadInput(l)), result: l.result, platform: cleanText(body.platform, 40), request: cleanText(body.request),
     });
     await store.setJSON(`posts/${l.id}/${now().toString(36).padStart(9, "0")}-${randomBytes(3).toString("hex")}`, post);
@@ -178,7 +180,7 @@ export function createApp({ store, ai, passcode, now = Date.now }: {
     };
     await finish({ status: "searching" });
     try {
-      const { result, cost } = await ai().lookUpItem(await loadInput(lookup));
+      const { result, cost } = await ai(lookup.model).lookUpItem(await loadInput(lookup));
       await finish({ status: "done", result, cost, error: null });
     } catch (error) {
       console.error(error);

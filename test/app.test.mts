@@ -21,7 +21,8 @@ function setup(over: Partial<Ai> = {}, passcode: string | undefined = PASS) {
     async writePost(input) { calls.push(input); return post; },
     ...over,
   };
-  const app = createApp({ store, ai: () => ai, passcode, now: () => clock.now });
+  const models: (string | undefined)[] = [];
+  const app = createApp({ store, ai: (model) => { models.push(model); return ai; }, passcode, now: () => clock.now });
   let cookie = "";
   const req = (method: string, path: string, body?: unknown) => new Request(`https://x.test${path}`, {
     method, headers: { cookie }, body: body === undefined ? undefined : JSON.stringify(body),
@@ -36,7 +37,7 @@ function setup(over: Partial<Ai> = {}, passcode: string | undefined = PASS) {
     return res.status;
   };
   const run = (id: string) => app.handleRun(req("POST", `/api/run/${id}`));
-  return { app, api, login, run, calls, data, clock, req, signOut: () => { cookie = ""; } };
+  return { app, api, login, run, calls, models, data, clock, req, signOut: () => { cookie = ""; } };
 }
 
 test("everything needs the passcode, including starting a paid search", async () => {
@@ -167,4 +168,15 @@ test("history is newest first and pages", async () => {
   assert.equal(first.items[0].name, "item 34");
   const second = (await t.api("GET", `/api/lookups?before=${first.next}`)).body;
   assert.deepEqual([first.items.length, second.items.length, second.next], [30, 5, null]);
+});
+
+test("a lookup can name a known AI model, and anything else uses the usual one", async () => {
+  const t = setup();
+  await t.login();
+  for (const model of ["claude-sonnet-5-6", "made-up", undefined]) {
+    const { body } = await t.api("POST", "/api/lookups", { description: "brooch", model });
+    await t.run(body.id);
+    await t.api("POST", `/api/lookups/${body.id}/posts`, { platform: "eBay" });
+  }
+  assert.deepEqual(t.models, ["claude-sonnet-5-6", "claude-sonnet-5-6", undefined, undefined, undefined, undefined]);
 });
