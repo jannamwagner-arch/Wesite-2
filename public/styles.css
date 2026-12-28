@@ -5,7 +5,7 @@
   --tag: #f1dcab; --tag-edge: #d9bd80; --paper: #fff; --ink: #1c2536; --soft: #545b69;
   --stitch: #f0a03c; --alert: #a32718;
 }
-* { box-sizing: border-box; min-width: 0; }
+*, ::before, ::after { box-sizing: border-box; min-width: 0; }
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; min-height: 100dvh; background: var(--denim); color: #fff;
