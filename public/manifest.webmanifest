@@ -1,0 +1,8 @@
+{
+  "name": "Hangtag", "short_name": "Hangtag", "start_url": "/", "display": "standalone",
+  "background_color": "#24426f", "theme_color": "#24426f",
+  "icons": [
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
