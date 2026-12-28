@@ -112,7 +112,8 @@ function showLogin() {
   input.focus();
 }
 
-let draft = { photos: [], description: "" };
+const emptyDraft = () => ({ photos: [], description: "", isLot: false, lot: { weight: "", pieces: "", brands: "", condition: "" } });
+let draft = emptyDraft();
 
 function homeScreen() {
   const mine = screen;
@@ -137,6 +138,19 @@ function homeScreen() {
   };
   const description = h("textarea", { id: "description", value: draft.description, maxLength: 1000,
     placeholder: "Silver-tone brooch, marked Sarah Cov, about 2 inches", oninput: (e) => { draft.description = e.target.value; } });
+  const lotField = (key, label, placeholder) => [h("label", { htmlFor: `lot-${key}` }, label),
+    h("input", { type: "text", id: `lot-${key}`, value: draft.lot[key], maxLength: key === "brands" || key === "condition" ? 1000 : 100, placeholder,
+      oninput: (e) => { draft.lot[key] = e.target.value; } })];
+  const lotBox = h("div", { className: "lot" },
+    h("div", { className: "pair" }, h("div", {}, lotField("weight", "Total weight", "3 lbs")), h("div", {}, lotField("pieces", "How many pieces", "About 60"))),
+    lotField("brands", "Brands in it", "Monet, Napier, Avon, Zara"),
+    lotField("condition", "Condition", "Mostly wearable, a few need repair"));
+  const kind = (label, isLot) => h("label", {}, h("input", { type: "radio", name: "kind", value: isLot ? "lot" : "one", checked: draft.isLot === isLot,
+    onchange: () => { draft.isLot = isLot; drawKind(); } }), h("span", {}, label));
+  const drawKind = () => {
+    lotBox.hidden = !draft.isLot;
+    description.placeholder = draft.isLot ? "Vintage and modern costume jewelry: necklaces, brooches, clip-on earrings" : "Silver-tone brooch, marked Sarah Cov, about 2 inches";
+  };
   const button = h("button", { className: "main" }, "Find out what it's worth");
   const history = h("div");
 
@@ -144,23 +158,27 @@ function homeScreen() {
     h("form", { onsubmit: (e) => {
       e.preventDefault();
       busy(button, "Sending…", async () => {
-        if (!draft.photos.length && !draft.description.trim()) throw new Error("Add a photo or a description first.");
+        if (!draft.photos.length && !draft.description.trim() && !(draft.isLot && draft.lot.brands.trim()))
+          throw new Error(draft.isLot ? "Add a photo, a description or the brands first." : "Add a photo or a description first.");
         const lookup = await api("lookups", "POST", {
           description: draft.description,
           photos: draft.photos.map((p) => ({ type: "image/jpeg", data: p.full.split(",")[1] })),
           thumb: draft.photos[0]?.thumb,
+          ...(draft.isLot && { lot: draft.lot }),
         });
-        draft = { photos: [], description: "" };
+        draft = emptyDraft();
         location.hash = `#/item/${lookup.id}`;
       });
     } },
+      h("fieldset", { className: "chips kind" }, h("legend", {}, "What are you selling?"), kind("One item", false), kind("A lot of pieces", true)),
       h("div", { className: "picks" },
         h("label", { className: "pick" }, "Take a photo", h("input", { type: "file", accept: "image/*", capture: "environment", onchange: add })),
         h("label", { className: "pick" }, "Choose from your photos", h("input", { type: "file", accept: "image/*", multiple: true, onchange: add }))),
-      problem, shots,
+      problem, shots, lotBox,
       h("label", { htmlFor: "description" }, "Describe it"), description, button),
     history);
   drawShots();
+  drawKind();
   drawHistory(history, mine);
 }
 
@@ -249,12 +267,13 @@ function drawItem(lookup, refresh) {
         h("p", { className: "sure" }, h("strong", {}, SURE[r.confidence]), " ", r.confidence_reason))),
       h("div", { className: "sheet" },
         h("h3", {}, "About it"), h("p", {}, r.about), factsOf(r.facts),
+        listOf("Worth pulling out first", r.pull_first ?? []),
         listOf("Check these in hand", r.check_next),
         h("h3", {}, "Where this came from"),
         r.sources.length ? h("ul", {}, r.sources.map((s) => h("li", {}, h("a", { href: /^https?:\/\//i.test(s.url) ? s.url : undefined, target: "_blank", rel: "noopener noreferrer" }, s.title || s.url), s.note && ` ${s.note}`)))
           : h("p", {}, "No web pages backed this up, so treat it as a rough guess."),
         lookup.cost !== null && h("p", { className: "fine" }, `This search used about $${lookup.cost.toFixed(2)} of AI service.`)))
-      : h("h1", {}, lookup.description || "Photo lookup"),
+      : h("h1", {}, lookup.description || (lookup.lot ? "Lot" : "Photo lookup")),
     photoStrip(lookup),
     r && postSection(lookup),
     againSection(lookup, refresh),

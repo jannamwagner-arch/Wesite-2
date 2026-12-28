@@ -85,3 +85,17 @@ test("posts get a legal title and clean hashtags", async () => {
   assert.ok(post.title.length <= 80);
   assert.deepEqual(post.hashtags, ["vintage"]);
 });
+
+test("a lot gets its own instructions, details and pieces to pull out", async () => {
+  const lot = { weight: "3 lbs", pieces: "", brands: "Monet", condition: "" };
+  const reply = () => ({ stop_reason: "tool_use", content: [searched, { ...recorded, input: { ...raw, pull_first: ["Signed brooch"] } }] });
+  const { ai, sent } = fakeClient([reply(), reply()]);
+  const { result } = await ai.lookUpItem({ ...input, lot });
+  await ai.lookUpItem(input);
+  assert.deepEqual(result.pull_first, ["Signed brooch"]);
+  const said = sent[0].messages[0].content.at(-1).text;
+  assert.match(said, /Total weight: 3 lbs\nNumber of pieces: not given\nBrands in it: Monet/);
+  const fields = sent.map((s) => "pull_first" in s.tools[1].input_schema.properties);
+  assert.deepEqual(fields, [true, false]);
+  assert.ok(sent[0].system.includes("This is a lot") && !sent[1].system.includes("This is a lot"));
+});

@@ -12,8 +12,13 @@ export interface Result {
   about: string;
   facts: { label: string; value: string }[];
   check_next: string[];
+  /** Lots only: pieces that may be worth more sold alone. */
+  pull_first?: string[];
   sources: { title: string; url: string; note: string }[];
 }
+
+/** What the seller knows about a group of pieces sold together. Any of it may be blank. */
+export interface Lot { weight: string; pieces: string; brands: string; condition: string }
 
 export interface Post {
   platform: string;
@@ -32,6 +37,7 @@ export interface Lookup {
   attempt: number;
   status: "queued" | "searching" | "done" | "error";
   description: string;
+  lot?: Lot;
   details: string[];
   photoTypes: PhotoType[];
   thumb: string | null;
@@ -42,7 +48,7 @@ export interface Lookup {
   model?: string;
 }
 
-export interface LookupInput { photos: Photo[]; description: string; details: string[] }
+export interface LookupInput { photos: Photo[]; description: string; details: string[]; lot?: Lot }
 
 /** Swappable so tests and the local preview never call the paid service. */
 export interface Ai {

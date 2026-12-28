@@ -180,3 +180,24 @@ test("a lookup can name a known AI model, and anything else uses the usual one",
   }
   assert.deepEqual(t.models, ["claude-sonnet-5-6", "claude-sonnet-5-6", undefined, undefined, undefined, undefined]);
 });
+
+test("a lot keeps its details for the search, a retry and the post", async () => {
+  const t = setup();
+  await t.login();
+  const lot = { weight: " 3 lbs ", pieces: "60", brands: "Monet, Napier", condition: "Mostly wearable" };
+  const { status, body } = await t.api("POST", "/api/lookups", { description: "", lot });
+  assert.equal(status, 201);
+  await t.run(body.id);
+  await t.api("POST", `/api/lookups/${body.id}/again`, { detail: "all clip-ons" });
+  await t.run(body.id);
+  await t.api("POST", `/api/lookups/${body.id}/posts`, { platform: "eBay" });
+  assert.deepEqual(t.calls.map((c) => c.lot), Array(3).fill({ ...lot, weight: "3 lbs" }));
+});
+
+test("a lot needs a photo, a description or brands, and a single item has no lot", async () => {
+  const t = setup();
+  await t.login();
+  assert.equal((await t.api("POST", "/api/lookups", { lot: { weight: "3 lbs" } })).status, 400);
+  const { body } = await t.api("POST", "/api/lookups", { description: "ring" });
+  assert.ok(!("lot" in body));
+});

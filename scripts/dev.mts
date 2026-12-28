@@ -10,9 +10,10 @@ const port = Number(process.env.PORT ?? 8888);
 const passcode = process.env.APP_PASSCODE ?? "preview";
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const ai: Ai = {
-  async lookUpItem() {
+  async lookUpItem({ lot }) {
     await wait(4000);
     return { cost: 0.18, result: {
+      ...(lot && { pull_first: ["SAMPLE: gold-tone brooch, top left of photo 1. Check the back for a signature."] }),
       name: "SAMPLE: Sarah Coventry flower brooch, 1960s", confidence: "medium", confidence_reason: "The maker's mark on the back is readable, but the exact design name isn't confirmed.",
       price_low: 12, price_high: 25, price_basis: "asking",
       price_reason: "This is a made-up sample answer for the local preview. Similar brooches are listed at $15 to $30, and sale prices usually land a little under that.",
